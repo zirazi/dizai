@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dizaines et unités – activité ludique</title>
+  <style>
+    :root{
+      --bg:#fff9c4;        /* fond activité jaune pâle */
+      --card:#fdd835;      /* jaune foncé pour titre et bordures */
+      --ink:#1f2937;
+      --good:#10b981;      /* vert bonne réponse */
+      --bad:#ef4444;       /* rouge mauvaise réponse */
+      --accent:#22c55e;
+    }
+
+    *{box-sizing:border-box;}
+    html,body{
+      margin:0;
+      height:100%;
+      font-family:"Comic Sans MS", cursive, sans-serif;
+      color:var(--ink);
+      background:var(--bg);
+    }
+
+    .wrap{max-width:900px;margin:0 auto;padding:24px;}
+
+    /* Titre */
+    .title-card{
+      background: var(--card);
+      border: 2px solid var(--card);
+      border-radius:16px;
+      box-shadow:0 6px 24px rgba(0,0,0,.06);
+      padding:16px;
+      margin-bottom:20px;
+      text-align:center;
+    }
+    .title-card h1{font-size:clamp(26px,3vw,38px);margin:0;color:#333;}
+
+    /* Barre et cubes */
+    .barre10{display:grid;grid-template-rows:repeat(10, 16px);gap:2px;cursor:pointer;}
+    .barre10 .case{width:16px;height:16px;background:#ef4444;border-radius:3px;}
+    .cube{width:16px;height:16px;background:#3b82f6;border-radius:3px;cursor:pointer;}
+
+    .prompt{font-size:26px;font-weight:bold;margin:20px 0;text-align:center;}
+
+    .main-grid{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:flex-start;}
+
+    /* Palette gauche */
+    .palette{display:flex;flex-direction:column;align-items:center;gap:40px;}
+
+    /* Zone de travail */
+    .workspace{
+      background:#fff;
+      border:2px solid var(--card);
+      border-radius:16px;
+      padding:16px;
+      min-height:300px;
+      display:flex;
+      gap:24px;
+      justify-content:flex-start;
+      align-items:flex-start;
+      max-width:500px;
+    }
+    .zone{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;min-height:250px;padding:8px;}
+    #zone-tens{flex:0 0 auto;flex-direction:row;}
+    #zone-ones{flex:0 0 auto;display:grid;grid-template-columns:repeat(5, auto);gap:6px;}
+
+    /* Choix des chiffres */
+    .choices{
+      display:grid;
+      grid-template-columns:repeat(5,1fr);
+      gap:10px;
+      margin:20px 0;
+      text-align:center;
+    }
+    .choice{
+      border:2px solid var(--card);
+      background:#fff;
+      border-radius:12px;
+      padding:12px;
+      text-align:center;
+      font-size:20px;
+      font-weight:700;
+      cursor:pointer;
+      transition:all .2s;
+    }
+    .choice:hover{background:#f3f4f6;}
+    .choice.correct{background: var(--good); color:#fff;}
+    .choice.wrong{background: var(--bad); color:#fff;}
+
+    .toolbar{margin-top:16px;text-align:right;}
+    button{
+      appearance:none;
+      border:0;
+      border-radius:12px;
+      padding:10px 18px;
+      font-weight:600;
+      cursor:pointer;
+      background:#e5e7eb;
+      color:#111;
+      margin:0 6px;
+    }
+    button.primary{background:var(--accent);color:white;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title-card"><h1>Dizaines et unités</h1></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="choices" id="choices"></div>
+
+    <div class="main-grid">
+      <!-- Palette gauche -->
+      <div class="palette">
+        <div>
+          <div>Dizaine</div>
+          <div id="addTen" style="cursor:pointer">
+            <div class="barre10">
+              <div class="case"></div><div class="case"></div><div class="case"></div><div class="case"></div><div class="case"></div>
+              <div class="case"></div><div class="case"></div><div class="case"></div><div class="case"></div><div class="case"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div>Unité</div>
+          <div id="addOne" style="cursor:pointer">
+            <div class="cube"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zone de travail + bouton -->
+      <div>
+        <div class="workspace">
+          <div id="zone-tens" class="zone"></div>
+          <div id="zone-ones" class="zone"></div>
+        </div>
+        <div class="toolbar">
+          <button class="primary" id="btnNext">Suivant</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state={targetTens:0,targetOnes:0,answer:0};
+
+    function randInt(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+
+    function newExercise(){
+      if(Math.random()<0.5){
+        state.targetTens=randInt(1,5); state.targetOnes=randInt(0,9);
+        document.getElementById('prompt').textContent=`${state.targetTens} dizaine${state.targetTens>1?'s':''} et ${state.targetOnes} unité${state.targetOnes>1?'s':''}`;
+      } else {
+        state.targetOnes=randInt(0,9); state.targetTens=randInt(1,5);
+        document.getElementById('prompt').textContent=`${state.targetOnes} unité${state.targetOnes>1?'s':''} et ${state.targetTens} dizaine${state.targetTens>1?'s':''}`;
+      }
+      buildChoices();
+      document.getElementById('zone-tens').innerHTML='';
+      document.getElementById('zone-ones').innerHTML='';
+    }
+
+    function buildChoices(){
+      const correct=state.targetTens*10+state.targetOnes;
+      state.answer=correct;
+      let choices=new Set([correct, state.targetOnes*10+state.targetTens]);
+      while(choices.size<5){choices.add(randInt(0,99));}
+      const arr=[...choices].sort(()=>Math.random()-0.5);
+      const box=document.getElementById('choices'); box.innerHTML='';
+      arr.forEach(val=>{
+        const b=document.createElement('button'); 
+        b.className='choice'; 
+        b.textContent=val;
+        b.addEventListener('click',()=>{
+          if(val===state.answer){
+            b.classList.add('correct'); 
+          } else {
+            b.classList.add('wrong'); 
+          }
+        });
+        box.appendChild(b);
+      });
+    }
+
+    document.getElementById('addTen').addEventListener('click',()=>{
+      const el=document.createElement('div'); el.className='barre10'; el.innerHTML='<div class="case"></div>'.repeat(10);
+      el.addEventListener('click',()=>el.remove());
+      document.getElementById('zone-tens').appendChild(el);
+    });
+
+    document.getElementById('addOne').addEventListener('click',()=>{
+      const el=document.createElement('div'); el.className='cube';
+      el.addEventListener('click',()=>el.remove());
+      document.getElementById('zone-ones').appendChild(el);
+    });
+
+    document.getElementById('btnNext').addEventListener('click',newExercise);
+
+    newExercise();
+  </script>
+</body>
+</html>
